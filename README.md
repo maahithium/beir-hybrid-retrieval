@@ -1,5 +1,7 @@
 # Hybrid retrieval, evaluated on BEIR
 
+[![CI](https://github.com/maahithium/beir-hybrid-retrieval/actions/workflows/ci.yml/badge.svg)](https://github.com/maahithium/beir-hybrid-retrieval/actions/workflows/ci.yml)
+
 This project is a search engine that combines BM25 keyword search with dense embeddings, plus an optional cross-encoder re-ranker. I evaluated it on four public BEIR test sets: 2,677 queries over 75,128 documents in total. It includes a FastAPI service and a Docker image, and it runs on CPU only.
 
 Every number below comes from the committed files in [`results/`](results/). CI recomputes the BM25, dense and hybrid scores on SciFact and fails if they differ from the committed values.
@@ -51,12 +53,12 @@ On NFCorpus, SciFact and FiQA, my SQLite FTS5 BM25 is within 0.022 of the BEIR p
 
 ## How it works
 
-- **BM25.** SQLite FTS5 with the Porter stemmer, indexing title and text as two columns (`ei/lexical.py`). All query input is reduced to alphanumeric terms before it reaches FTS5, so user text cannot change the query syntax.
-- **Dense.** [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (Apache-2.0), pinned to a Hugging Face revision. Search is an exact inner product over normalised vectors (`ei/dense.py`).
-- **Hybrid.** Reciprocal-rank fusion with k = 60 over each method's top 100 (`ei/fusion.py`). It uses ranks only, so BM25 scores and cosine similarities need no calibration.
+- **BM25.** SQLite FTS5 with the Porter stemmer, indexing title and text as two columns (`hybrid_retrieval/lexical.py`). All query input is reduced to alphanumeric terms before it reaches FTS5, so user text cannot change the query syntax.
+- **Dense.** [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (Apache-2.0), pinned to a Hugging Face revision. Search is an exact inner product over normalised vectors (`hybrid_retrieval/dense.py`).
+- **Hybrid.** Reciprocal-rank fusion with k = 60 over each method's top 100 (`hybrid_retrieval/fusion.py`). It uses ranks only, so BM25 scores and cosine similarities need no calibration.
 - **Re-ranking.** [ms-marco-MiniLM-L6-v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2) scores the top 100 candidates. Scores are cached to disk, so interrupted runs resume and the two candidate lists share work.
-- **Metrics.** nDCG@10, Recall@100 and MRR@10 (`ei/metrics.py`). Unit tests check them against `pytrec_eval`, the reference implementation, on random runs. Differences between methods are tested with a paired sign-flip permutation test. Confidence intervals are percentile bootstraps over queries.
-- **Quote selection (optional).** `ei/quotes.py` asks a local llama.cpp server to pick verbatim quotes from the results. Every quote is checked as an exact substring of a passage it was shown, and invalid output is dropped. This step is not part of the benchmark.
+- **Metrics.** nDCG@10, Recall@100 and MRR@10 (`hybrid_retrieval/metrics.py`). Unit tests check them against `pytrec_eval`, the reference implementation, on random runs. Differences between methods are tested with a paired sign-flip permutation test. Confidence intervals are percentile bootstraps over queries.
+- **Quote selection (optional).** `hybrid_retrieval/quotes.py` asks a local llama.cpp server to pick verbatim quotes from the results. Every quote is checked as an exact substring of a passage it was shown, and invalid output is dropped. This step is not part of the benchmark.
 
 ### A performance bug found along the way
 
@@ -65,25 +67,26 @@ In the first full run, dense queries took a median of 127 to 143 ms. Encoding a 
 ## Reproduce
 
 ```sh
-cd flagships/engineering-intelligence
+git clone https://github.com/maahithium/beir-hybrid-retrieval.git
+cd beir-hybrid-retrieval
 python -m pip install -r requirements-bench.txt --extra-index-url https://download.pytorch.org/whl/cpu
 python -m pytest                                    # 33 tests
-python -m ei.benchmark --data-dir data --out results --cache-dir cache
-python -m ei.report --results results               # rewrites results/summary.md
-python -m ei.verify --data-dir data --dataset scifact --methods bm25_nostem bm25 dense hybrid
+python -m hybrid_retrieval.benchmark --data-dir data --out results --cache-dir cache
+python -m hybrid_retrieval.report --results results               # rewrites results/summary.md
+python -m hybrid_retrieval.verify --data-dir data --dataset scifact --methods bm25_nostem bm25 dense hybrid
 ```
 
-Datasets are downloaded from the BEIR mirror and checked against pinned SHA-256 hashes (`ei/beir.py`). BM25 and dense retrieval for all four datasets take about 15 minutes on 8 CPU cores. Cross-encoder re-ranking takes about 1.5 hours, mostly on ArguAna's 1,406 long queries. The score cache lets a run stop and resume.
+Datasets are downloaded from the BEIR mirror and checked against pinned SHA-256 hashes (`hybrid_retrieval/beir.py`). BM25 and dense retrieval for all four datasets take about 15 minutes on 8 CPU cores. Cross-encoder re-ranking takes about 1.5 hours, mostly on ArguAna's 1,406 long queries. The score cache lets a run stop and resume.
 
 ## Run the API
 
 ```sh
 python -m pip install -r requirements.txt
-uvicorn ei.api:app --port 8000          # BM25 over a 12-document fictional fixture
-EI_CORPUS=data/scifact/corpus.jsonl EI_DENSE=1 uvicorn ei.api:app --port 8000   # hybrid over SciFact
+uvicorn hybrid_retrieval.api:app --port 8000          # BM25 over a 12-document fictional fixture
+RETRIEVAL_CORPUS=data/scifact/corpus.jsonl RETRIEVAL_DENSE=1 uvicorn hybrid_retrieval.api:app --port 8000   # hybrid over SciFact
 ```
 
-`POST /search` takes `{"query": "...", "mode": "bm25" | "dense" | "hybrid", "k": 5}`. The Docker image (`docker build -t ei .`) serves BM25 only and runs as a non-root user. There is no authentication, so keep the API on localhost.
+`POST /search` takes `{"query": "...", "mode": "bm25" | "dense" | "hybrid", "k": 5}`. The Docker image (`docker build -t hybrid-retrieval .`) serves BM25 only and runs as a non-root user. There is no authentication, so keep the API on localhost.
 
 ## Limitations
 

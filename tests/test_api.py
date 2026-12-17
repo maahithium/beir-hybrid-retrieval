@@ -3,8 +3,8 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from ei import api
-from ei.quotes import validate
+from hybrid_retrieval import api
+from hybrid_retrieval.quotes import validate
 
 QUESTION = "temperature sensor measurement uncertainty"
 QUOTE = "plus or minus 0.4 degrees Celsius"
@@ -12,9 +12,9 @@ QUOTE = "plus or minus 0.4 degrees Celsius"
 
 @pytest.fixture
 def client(monkeypatch):
-    monkeypatch.delenv("EI_DENSE", raising=False)
-    monkeypatch.delenv("EI_CORPUS", raising=False)
-    monkeypatch.delenv("EI_LOCAL_MODEL_PORT", raising=False)
+    monkeypatch.delenv("RETRIEVAL_DENSE", raising=False)
+    monkeypatch.delenv("RETRIEVAL_CORPUS", raising=False)
+    monkeypatch.delenv("RETRIEVAL_QUOTE_MODEL_PORT", raising=False)
     with TestClient(api.app) as test_client:
         yield test_client
 
@@ -50,7 +50,7 @@ def test_invalid_requests_are_rejected(client, payload):
 
 def test_dense_mode_needs_encoder(client):
     response = client.post("/search", json={"query": "pump", "mode": "hybrid"})
-    assert response.status_code == 400 and "EI_DENSE" in response.json()["detail"]
+    assert response.status_code == 400 and "RETRIEVAL_DENSE" in response.json()["detail"]
 
 
 def test_quote_selector_output_is_checked_against_passages(client):

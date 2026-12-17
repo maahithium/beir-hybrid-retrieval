@@ -1,7 +1,7 @@
 """Recompute BM25 (and optionally dense/hybrid) on one dataset and compare with
 the committed metrics. Used by CI.
 
-    python -m ei.verify --data-dir data --dataset scifact --methods bm25_nostem bm25
+    python -m hybrid_retrieval.verify --data-dir data --dataset scifact --methods bm25_nostem bm25
 """
 
 from __future__ import annotations

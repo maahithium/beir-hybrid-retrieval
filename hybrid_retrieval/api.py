@@ -1,11 +1,11 @@
 """Search API over a document collection.
 
-    uvicorn ei.api:app --port 8000
+    uvicorn hybrid_retrieval.api:app --port 8000
 
 Environment variables:
-- ``EI_CORPUS``: a BEIR-style corpus.jsonl to serve. Defaults to a small fictional fixture.
-- ``EI_DENSE=1``: also load the dense encoder, enabling ``dense`` and ``hybrid`` modes.
-- ``EI_LOCAL_MODEL_PORT``: port of a local OpenAI-compatible server for quote selection.
+- ``RETRIEVAL_CORPUS``: a BEIR-style corpus.jsonl to serve. Defaults to a small fictional fixture.
+- ``RETRIEVAL_DENSE=1``: also load the dense encoder, enabling ``dense`` and ``hybrid`` modes.
+- ``RETRIEVAL_QUOTE_MODEL_PORT``: port of a local OpenAI-compatible server for quote selection.
 
 There is no authentication. The API is meant for local use only.
 """
@@ -55,7 +55,7 @@ class Searcher:
 
     def search(self, query: str, mode: str, k: int) -> list[dict]:
         if mode in ("dense", "hybrid") and self.dense is None:
-            raise ValueError(f"Mode {mode!r} needs EI_DENSE=1")
+            raise ValueError(f"Mode {mode!r} needs RETRIEVAL_DENSE=1")
         if mode == "bm25":
             ranking = self.bm25.search(query, k)
         elif mode == "dense":
@@ -73,14 +73,14 @@ class Searcher:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     encoder = None
-    if os.getenv("EI_DENSE") == "1":
+    if os.getenv("RETRIEVAL_DENSE") == "1":
         from .benchmark import DENSE_MODEL
         from .dense import sentence_transformer
 
         encoder = sentence_transformer(*DENSE_MODEL)
-    corpus_path = os.getenv("EI_CORPUS")
+    corpus_path = os.getenv("RETRIEVAL_CORPUS")
     app.state.searcher = Searcher(load_corpus(Path(corpus_path) if corpus_path else None), encoder)
-    port = os.getenv("EI_LOCAL_MODEL_PORT")
+    port = os.getenv("RETRIEVAL_QUOTE_MODEL_PORT")
     app.state.selector = (lambda q, p: select_local(q, p, int(port))) if port else None
     try:
         yield

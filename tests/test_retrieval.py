@@ -1,9 +1,9 @@
 import numpy as np
 import pytest
 
-from ei.dense import DenseIndex
-from ei.fusion import ScoreCache, reciprocal_rank_fusion, rerank
-from ei.lexical import BM25Index, query_terms
+from hybrid_retrieval.dense import DenseIndex
+from hybrid_retrieval.fusion import ScoreCache, reciprocal_rank_fusion, rerank
+from hybrid_retrieval.lexical import BM25Index, query_terms
 
 DOCS = [
     ("a", "Pump vibration", "Pumps vibrate when bearings wear out."),

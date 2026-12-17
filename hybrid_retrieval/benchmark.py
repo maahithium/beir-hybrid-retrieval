@@ -1,6 +1,6 @@
 """Evaluate BM25, dense, hybrid and cross-encoder re-ranking on BEIR datasets.
 
-python -m ei.benchmark --data-dir data --datasets scifact nfcorpus --out results
+python -m hybrid_retrieval.benchmark --data-dir data --datasets scifact nfcorpus --out results
 """
 
 from __future__ import annotations
@@ -141,9 +141,9 @@ def environment(rerank_tokens: int) -> dict:
     except (OSError, subprocess.CalledProcessError):
         commit = None
     return {
-        "ei": __version__,
+        "hybrid_retrieval": __version__,
         "git_commit": commit,
-        "command": " ".join(["python", "-m", "ei.benchmark", *sys.argv[1:]]),
+        "command": " ".join(["python", "-m", "hybrid_retrieval.benchmark", *sys.argv[1:]]),
         "python": platform.python_version(),
         "platform": platform.platform(),
         "torch": torch.__version__,

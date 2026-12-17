@@ -2,8 +2,8 @@ import zipfile
 
 import pytest
 
-from ei import beir
-from ei.benchmark import METHODS, run_dataset
+from hybrid_retrieval import beir
+from hybrid_retrieval.benchmark import METHODS, run_dataset
 
 from .conftest import hashing_encoder, overlap_scorer
 
@@ -54,7 +54,7 @@ def test_run_dataset_scores_every_method(beir_dir, tmp_path):
 
 
 def test_query_never_retrieves_its_own_document(beir_dir, monkeypatch):
-    import ei.benchmark as bench
+    import hybrid_retrieval.benchmark as bench
 
     seen = {}
     original = bench._without_self
@@ -72,8 +72,8 @@ def test_query_never_retrieves_its_own_document(beir_dir, monkeypatch):
 def test_report_and_verify_round_trip(beir_dir, tmp_path, monkeypatch):
     import json
 
-    from ei import report, verify
-    from ei.benchmark import environment
+    from hybrid_retrieval import report, verify
+    from hybrid_retrieval.benchmark import environment
 
     data = beir.load(beir_dir)
     output = run_dataset(data, ("bm25_nostem", "bm25"), None, None, None, log=lambda _: None)

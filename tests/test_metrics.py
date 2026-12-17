@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from ei.metrics import (
+from hybrid_retrieval.metrics import (
     bootstrap_ci,
     mrr_at_k,
     ndcg_at_k,
