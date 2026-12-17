@@ -1,7 +1,7 @@
 {
-  "ei": "2.0.0",
-  "git_commit": "34186b8b02424c7c8159dc3f5f49e7d557194d4a",
-  "command": "python -m ei.benchmark --data-dir /projects/sandbox/.work/beir --datasets scifact --methods bm25 bm25+ce --rerank-max-tokens 512 --out results/ablations/rerank-512-tokens --cache-dir /projects/sandbox/.work/emb",
+  "hybrid_retrieval": "2.0.0",
+  "git_commit": "b369a73b4edc0a21df4e3e873f09e41427a6a6ce",
+  "command": "python -m hybrid_retrieval.benchmark --data-dir /projects/sandbox/.work/beir --datasets scifact --methods bm25 bm25+ce --rerank-max-tokens 512 --out results/ablations/rerank-512-tokens --cache-dir /projects/sandbox/.work/emb",
   "python": "3.11.15",
   "platform": "Linux-6.1.192-240.417.amzn2023.x86_64-x86_64-with-glibc2.34",
   "torch": "2.16.0+cpu",
